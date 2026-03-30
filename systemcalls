@@ -1,0 +1,1542 @@
+TASK 01: Process Creation & Command Execution
+Parent ls chalayega aur Child pwd (absolute path).
+TASK 01: Process Creation & Command Execution
+Parent ls chalayega aur Child pwd (absolute path).
+
+C
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    if (fork() == 0) { // Child
+        printf("Child: Current Path is:\n");
+        execlp("pwd", "pwd", NULL);
+    } else { // Parent
+        wait(NULL);
+        printf("\nParent: List of files:\n");
+        execlp("ls", "ls", NULL);
+    }
+    return 0;
+}
+TASK 02: Synchronization (Create Directory)
+Parent intezar karega jab tak Child mkdir na karle.
+
+C
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+    if (fork() == 0) {
+        system("mkdir TestDir");
+        printf("Child: Created TestDir\n");
+        exit(0);
+    } else {
+        wait(NULL); // Sync: Parent waits
+        printf("Parent: Verifying directory...\n");
+        system("ls -d TestDir");
+    }
+    return 0;
+}
+TASK 03: Named Pipe (FIFO) Communication
+Child message bhejega, Parent receive karega.
+
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int main() {
+    mkfifo("myfifo", 0666);
+    if (fork() == 0) { // Child: Writer
+        int fd = open("myfifo", O_WRONLY);
+        write(fd, "Hello from Child via FIFO", 26);
+        close(fd);
+    } else { // Parent: Reader
+        char buf[50];
+        int fd = open("myfifo", O_RDONLY);
+        read(fd, buf, 50);
+        printf("Parent received: %s\n", buf);
+        close(fd);
+    }
+    return 0;
+}
+TASK 04: kill vs pkill
+kill: Isay PID (Process ID) chahiye hoti hai (e.g., kill 1234).
+
+pkill: Ye Naam se process ko khatam karta hai (e.g., pkill firefox).
+
+Scenario: Agar 10 Chrome tabs khule hain aur sab hang hain, to pkill chrome sab ko ek sath band kar dega, jabke kill ke liye 10 IDs dhoondni parni thin.
+
+TASK 05: chmod vs chown
+chmod: Permissions badalta hai (Read/Write/Execute).
+
+chown: Owner (Maalik) badalta hai.
+
+Scenario: Jab aap nayi website file server par daltay ho: chown www-data file.php (taki server maalik banay) aur chmod 644 file.php (taki koi edit na kar sakay).
+
+TASK 06: ps vs top
+ps: "Snapshot" leta hai (usi lamhe ki list).
+
+top: "Live Tracking" karta hai (har second update hota hai).
+
+Kab use karein? Jab system bohat slow ho aur aap dekhna chahte hon ke kaunsa process abhi sabse zyada CPU kha raha hai, tab top use karein.
+
+TASK 07: > vs >>
+>: Purana data mita kar naya likhta hai (Overwrite).
+
+>>: Purane data ke niche naya data jorta hai (Append).
+
+Scenario: echo "Log 1" > file.txt (file mein sirf Log 1 hoga). Phir echo "Log 2" >> file.txt (ab file mein Log 1 aur Log 2 dono honge).
+
+TASK 08: Shell Script (Search Word)
+Bash
+#!/bin/bash
+search_word() {
+    word=$1
+    file=$2
+    if grep -n "$word" "$file"; then
+        echo "Search complete."
+    else
+        echo "Word not found in the file."
+    fi
+}
+read -p "Enter word: " w
+read -p "Enter filename: " f
+search_word "$w" "$f"
+TASK 09: Shared Memory Communication
+C
+#include <stdio.h>
+#include <sys/shm.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    int shmid = shmget(IPC_PRIVATE, 1024, 0666 | IPC_CREAT);
+    char *ptr = (char*) shmat(shmid, NULL, 0);
+
+    if (fork() == 0) { // Child
+        strcpy(ptr, "Hello from child in shared memory");
+        shmdt(ptr);
+    } else { // Parent
+        wait(NULL);
+        printf("Parent read: %s\n", ptr);
+        shmdt(ptr);
+        shmctl(shmid, IPC_RMID, NULL); // Cleanup
+    }
+    return 0;
+}
+TASK 10: System Admin Report (Text Manipulation)
+Bash
+# 1. Create and add line
+echo "Operating Systems Lab - Mid Exam Practice" > report.txt
+
+# 2. Append 5 lines
+echo "Name: Abdullah" >> report.txt
+echo "Date: 30-03-2024" >> report.txt
+echo "Task: Mid Prep" >> report.txt
+echo "Status: In Progress" >> report.txt
+echo "System: Linux" >> report.txt
+
+# 3. Display
+cat report.txt
+
+# 4. Count lines, words, characters
+wc report.txt
+---------------------------------------------------------------
+ask 01: Linux Shell & First Script
+Shell Kya Hai?
+Shell ek command-line interpreter hai jo user aur Kernel ke darmiyan bridge ka kaam karta hai.
+Types: 1. bash (Bourne Again Shell - Sabse common)
+2. zsh (Z Shell)
+3. ksh (Korn Shell)
+
+Command to check shell: echo $SHELL
+
+First Script (hello.sh):
+
+Bash
+#!/bin/bash
+# Ye shebang line hai jo OS ko batati hai ke bash use karo
+
+# Printing message to terminal
+echo "Hello, Linux!"
+Task 02: Variables & Arrays
+Bash
+#!/bin/bash
+name="Ali"       # String 1
+city="Karachi"   # String 2
+age=20           # Integer
+
+# Modify values
+age=21
+echo "Name: $name, City: $city, Age: $age"
+
+# Array
+distros=("Ubuntu" "Kali" "Fedora" "Debian" "Arch")
+echo "First element: ${distros[0]}"
+echo "All elements: ${distros[@]}"
+
+# Add new element
+distros+=("Mint")
+
+# Loop through array
+for d in "${distros[@]}"; do
+    echo "Distro: $d"
+done
+Task 03: String Operations
+Bash
+#!/bin/bash
+read -p "Enter name: " name
+read -p "Enter favorite color: " color
+
+# Concatenation
+echo "Hello $name, your favorite color is $color"
+
+# Length of name
+echo "Length of name: ${#name}"
+
+# Substring (First 3 letters of color)
+echo "First 3 letters of color: ${color:0:3}"
+
+# Comparison
+if [ "$color" == "Red" ]; then
+    echo "Red is a bold choice!"
+fi
+Task 04: Arithmetic & Comparisons
+Bash
+#!/bin/bash
+read -p "Num1: " n1
+read -p "Num2: " n2
+
+echo "Sum: $((n1 + n2))"
+echo "Diff: $((n1 - n2))"
+echo "Product: $((n1 * n2))"
+echo "Div: $((n1 / n2))"
+echo "Mod: $((n1 % n2))"
+
+if [ $n1 -gt $n2 ]; then
+    echo "$n1 is greater than $n2"
+elif [ $n1 -lt $n2 ]; then
+    echo "$n1 is less than $n2"
+else
+    echo "Both are equal"
+fi
+Task 05: Menu-driven Script (Case Statement)
+Bash
+#!/bin/bash
+echo "1. Display Date"
+echo "2. List Files"
+echo "3. Show Current Directory"
+echo "4. Exit"
+read -p "Choice: " choice
+
+case $choice in
+    1) date ;;
+    2) ls ;;
+    3) pwd ;;
+    4) exit ;;
+    *) echo "Invalid Option!" ;;
+esac
+Task 06: Loops (For, While, Until, Infinite)
+Bash
+#!/bin/bash
+# For loop 1-10
+for i in {1..10}; do echo $i; done
+
+# Countdown while loop
+c=10
+while [ $c -gt 0 ]; do
+    echo $c; ((c--))
+done
+
+# Until loop 1-5
+u=1
+until [ $u -gt 5 ]; do
+    echo $u; ((u++))
+done
+
+# Infinite loop (Commented out to prevent hang)
+# while true; do echo "Press Ctrl+C"; sleep 2; done
+Task 07: File Reading & Search
+Bash
+#!/bin/bash
+count=0
+while read line; do
+    if [[ $line == *"Linux"* ]]; then
+        echo "Found Linux: $line"
+        ((count++))
+    fi
+done < input.txt
+echo "Total Linux lines: $count"
+Task 08: Functions (Factorial)
+Bash
+#!/bin/bash
+factorial() {
+    num=$1
+    fact=1
+    for ((i=1; i<=num; i++)); do
+        fact=$((fact * i))
+    done
+    echo "Factorial of $num is: $fact"
+}
+
+# Taking arguments from command line
+for n in "$@"; do
+    factorial $n
+done
+Task 09: Bulk Rename Script
+Bash
+#!/bin/bash
+dir=$1
+pattern=$2
+count=1
+
+if [ ! -d "$dir" ]; then echo "Directory not found"; exit 1; fi
+
+for file in "$dir"/*; do
+    ext="${file##*.}" # Get extension
+    mv "$file" "$dir/${pattern}${count}.${ext}"
+    echo "Renamed $file to ${pattern}${count}.${ext}"
+    ((count++))
+done
+Task 10: Cleanup Script
+Bash
+#!/bin/bash
+dir=$1
+days=7 # Example days
+
+# Delete old files
+find "$dir" -type f -mtime +$days -exec rm {} \;
+echo "Old files removed."
+
+# Remove empty directories
+find "$dir" -type d -empty -delete
+echo "Empty directories cleaned."
+--------------------------------------------------------------------------------
+. Problem Statement 1: File Renaming Utility
+Ye script ek directory pakarta hai aur uske andar ke saare files ko ek naye pattern (jaise photo1.jpg, photo2.jpg) mein rename kar deta hai, extension ko chhere baghair.
+
+Bash
+#!/bin/bash
+# File Renamer Utility
+
+dir_path=$1
+pattern=$2
+count=1
+
+# Check if arguments are provided
+if [ -z "$dir_path" ] || [ -z "$pattern" ]; then
+    echo "Usage: $0 <directory_path> <new_name_pattern>"
+    exit 1
+fi
+
+# Loop through files in the directory
+for file in "$dir_path"/*; do
+    if [ -f "$file" ]; then
+        # Extract extension (e.g., .txt)
+        ext="${file##*.}"
+        
+        # New name logic
+        new_name="${pattern}${count}.${ext}"
+        
+        # Renaming and feedback
+        if mv "$file" "$dir_path/$new_name"; then
+            echo "Successfully renamed $(basename "$file") to $new_name"
+            ((count++))
+        else
+            echo "Error: Could not rename $file"
+        fi
+    fi
+done
+2. Problem Statement 2: Directory Cleanup Script
+Ye script purani files (jo kafi dino se nahi chheri gayin) ko delete karta hai aur khali folders ko saaf karta hai.
+
+Bash
+#!/bin/bash
+# Directory Cleanup Script
+
+path=$1
+days=7 # Default days
+
+if [ ! -d "$path" ]; then
+    echo "Directory does not exist!"
+    exit 1
+fi
+
+echo "Starting cleanup in $path..."
+
+# Count and delete files older than X days
+file_count=$(find "$path" -type f -mtime +$days | wc -l)
+find "$path" -type f -mtime +$days -delete
+
+# Recursively remove empty directories
+dir_count=$(find "$path" -type d -empty | wc -l)
+find "$path" -type d -empty -delete
+
+echo "Cleanup Complete!"
+echo "Files removed: $file_count"
+echo "Empty directories removed: $dir_count"
+3. Problem Statement 3: System Monitoring Script
+Ye thoda advanced hai kyunke ismein live resource tracking karni hai.
+
+Bash
+#!/bin/bash
+# System Monitoring Script
+
+duration=${1:-5} # Default 5 seconds if not provided
+output_file="system_report.txt"
+
+echo "Monitoring system for $duration seconds..."
+
+# Collecting Data
+cpu_load=$(top -bn1 | grep "Cpu(s)" | awk '{print $2}')
+mem_usage=$(free -m | awk 'NR==2{printf "%.2f%%", $3*100/$2 }')
+disk_space=$(df -h / | awk 'NR==2{print $5}')
+
+# Reporting
+{
+    echo "System Monitoring Report - $(date)"
+    echo "------------------------------------"
+    echo "Average CPU Usage: $cpu_load%"
+    echo "Memory Usage: $mem_usage"
+    echo "Disk Space Used (/): $disk_space"
+    echo "------------------------------------"
+} > "$output_file"
+
+echo "Report generated: $output_file"
+cat "$output_file"
+---------------------------------------------------------------------------
+C
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    if (fork() == 0) { // Child
+        printf("Child: Current Path is:\n");
+        execlp("pwd", "pwd", NULL);
+    } else { // Parent
+        wait(NULL);
+        printf("\nParent: List of files:\n");
+        execlp("ls", "ls", NULL);
+    }
+    return 0;
+}
+TASK 02: Synchronization (Create Directory)
+Parent intezar karega jab tak Child mkdir na karle.
+
+C
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+    if (fork() == 0) {
+        system("mkdir TestDir");
+        printf("Child: Created TestDir\n");
+        exit(0);
+    } else {
+        wait(NULL); // Sync: Parent waits
+        printf("Parent: Verifying directory...\n");
+        system("ls -d TestDir");
+    }
+    return 0;
+}
+TASK 03: Named Pipe (FIFO) Communication
+Child message bhejega, Parent receive karega.
+
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int main() {
+    mkfifo("myfifo", 0666);
+    if (fork() == 0) { // Child: Writer
+        int fd = open("myfifo", O_WRONLY);
+        write(fd, "Hello from Child via FIFO", 26);
+        close(fd);
+    } else { // Parent: Reader
+        char buf[50];
+        int fd = open("myfifo", O_RDONLY);
+        read(fd, buf, 50);
+        printf("Parent received: %s\n", buf);
+        close(fd);
+    }
+    return 0;
+}
+TASK 04: kill vs pkill
+kill: Isay PID (Process ID) chahiye hoti hai (e.g., kill 1234).
+
+pkill: Ye Naam se process ko khatam karta hai (e.g., pkill firefox).
+
+Scenario: Agar 10 Chrome tabs khule hain aur sab hang hain, to pkill chrome sab ko ek sath band kar dega, jabke kill ke liye 10 IDs dhoondni parni thin.
+
+TASK 05: chmod vs chown
+chmod: Permissions badalta hai (Read/Write/Execute).
+
+chown: Owner (Maalik) badalta hai.
+
+Scenario: Jab aap nayi website file server par daltay ho: chown www-data file.php (taki server maalik banay) aur chmod 644 file.php (taki koi edit na kar sakay).
+
+TASK 06: ps vs top
+ps: "Snapshot" leta hai (usi lamhe ki list).
+
+top: "Live Tracking" karta hai (har second update hota hai).
+
+Kab use karein? Jab system bohat slow ho aur aap dekhna chahte hon ke kaunsa process abhi sabse zyada CPU kha raha hai, tab top use karein.
+
+TASK 07: > vs >>
+>: Purana data mita kar naya likhta hai (Overwrite).
+
+>>: Purane data ke niche naya data jorta hai (Append).
+
+Scenario: echo "Log 1" > file.txt (file mein sirf Log 1 hoga). Phir echo "Log 2" >> file.txt (ab file mein Log 1 aur Log 2 dono honge).
+
+TASK 08: Shell Script (Search Word)
+Bash
+#!/bin/bash
+search_word() {
+    word=$1
+    file=$2
+    if grep -n "$word" "$file"; then
+        echo "Search complete."
+    else
+        echo "Word not found in the file."
+    fi
+}
+read -p "Enter word: " w
+read -p "Enter filename: " f
+search_word "$w" "$f"
+TASK 09: Shared Memory Communication
+C
+#include <stdio.h>
+#include <sys/shm.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    int shmid = shmget(IPC_PRIVATE, 1024, 0666 | IPC_CREAT);
+    char *ptr = (char*) shmat(shmid, NULL, 0);
+
+    if (fork() == 0) { // Child
+        strcpy(ptr, "Hello from child in shared memory");
+        shmdt(ptr);
+    } else { // Parent
+        wait(NULL);
+        printf("Parent read: %s\n", ptr);
+        shmdt(ptr);
+        shmctl(shmid, IPC_RMID, NULL); // Cleanup
+    }
+    return 0;
+}
+TASK 10: System Admin Report (Text Manipulation)
+Bash
+# 1. Create and add line
+echo "Operating Systems Lab - Mid Exam Practice" > report.txt
+
+# 2. Append 5 lines
+echo "Name: Abdullah" >> report.txt
+echo "Date: 30-03-2024" >> report.txt
+echo "Task: Mid Prep" >> report.txt
+echo "Status: In Progress" >> report.txt
+echo "System: Linux" >> report.txt
+
+# 3. Display
+cat report.txt
+
+# 4. Count lines, words, characters
+wc report.txt
+----------------------------------------------------------
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+int main() {
+    // 1. Create an array of numbers
+    int arr[] = {1, 2, 3, 4, 5};
+    int n = 5;
+    pid_t pid;
+
+    printf("Original Array: 1, 2, 3, 4, 5\n\n");
+
+    // 2. Use fork()
+    pid = fork();
+
+    if (pid < 0) {
+        perror("Fork failed");
+        exit(1);
+    }
+
+    if (pid == 0) {
+        // --- CHILD PROCESS ---
+        int child_sum = 0;
+        printf("Child Process (PID: %d) is working...\n", getpid());
+        
+        printf("Child's Modified Array: ");
+        for (int i = 0; i < n; i++) {
+            arr[i] = arr[i] * 2; // Multiply by 2
+            child_sum += arr[i];
+            printf("%d ", arr[i]);
+        }
+        printf("\nChild calculated Sum: %d\n\n", child_sum);
+    } 
+    else {
+        // --- PARENT PROCESS ---
+        // Parent intezar karega taake output mix na ho
+        wait(NULL); 
+        
+        int parent_sum = 0;
+        printf("Parent Process (PID: %d) is working...\n", getpid());
+        
+        printf("Parent's Modified Array: ");
+        for (int i = 0; i < n; i++) {
+            arr[i] = arr[i] + 5; // Add 5
+            parent_sum += arr[i];
+            printf("%d ", arr[i]);
+        }
+        printf("\nParent calculated Sum: %d\n", parent_sum);
+        printf("Note: Parent ka array child ki wajah se change nahi hua!\n");
+    }
+
+    return 0;
+}
+----------------------------------------------------------------------
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+
+int main() {
+    pid_t pid;
+
+    pid = fork();   // Create a new process
+
+    if (pid < 0) {
+        printf("Fork failed!\n");
+    }
+    else if (pid == 0) {
+        // Child process
+        printf("This is Child Process\n");
+        printf("Child PID: %d\n", getpid());
+        printf("Parent PID: %d\n", getppid());
+    }
+    else {
+        // Parent process
+        printf("This is Parent Process\n");
+        printf("Parent PID: %d\n", getpid());
+        printf("Child PID: %d\n", pid);
+    }
+
+    return 0;
+}
+
+-------------------------------------------------------------------------
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+    pid_t pid;
+    int status;
+
+    pid = fork();
+
+    if (pid == 0) {
+        // Child
+        printf("Child Process Running\n");
+        exit(5);   // Child returns 5
+    }
+    else {
+        // Parent
+        wait(&status);
+
+        if (WIFEXITED(status)) {
+            int exit_code = WEXITSTATUS(status);
+            printf("Child exited with status: %d\n", exit_code);
+        }
+    }
+
+    return 0;
+}
+-----------------------------------------------------------
+#include <stdio.h>
+#include <unistd.h>
+
+int main() {
+
+    printf("Before execl()\n");
+
+    execl("/bin/ls", "ls", "-l", NULL);
+
+    // This line will NOT execute if execl succeeds
+    printf("After execl()\n");
+
+    return 0;
+}
+----------------------------------------------------------------
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+
+    pid_t pid1, pid2;
+    int status;
+
+    pid1 = fork();
+
+    if (pid1 == 0) {
+        // First child
+        printf("Child 1 running (PID: %d)\n", getpid());
+        sleep(2);
+        exit(1);
+    }
+
+    pid2 = fork();
+
+    if (pid2 == 0) {
+        // Second child
+        printf("Child 2 running (PID: %d)\n", getpid());
+        sleep(4);
+        exit(2);
+    }
+
+    // Parent process
+    printf("Parent waiting for Child 2 specifically...\n");
+
+    waitpid(pid2, &status, 0);   // Wait only for child 2
+
+    if (WIFEXITED(status)) {
+        printf("Child 2 exited with status: %d\n",
+               WEXITSTATUS(status));
+    }
+
+    printf("Parent now waiting for Child 1...\n");
+    waitpid(pid1, NULL, 0);
+
+    printf("All children finished.\n");
+
+    return 0;
+}
+
+--------------------------------------------------------------
+#include <stdio.h>
+#include <unistd.h>
+#include <fcntl.h>
+
+int main() {
+
+    int fd;
+    char buffer[100];
+
+    //Open file (create if not exists)
+    fd = open("sample.txt", O_CREAT | O_RDWR, 0644);
+
+    if (fd < 0) {
+        perror("Open failed");
+        return 1;
+    }
+
+    //  Write into file
+    write(fd, "Hello Abdullah\n", 16);
+
+    // Move file pointer to beginning
+    lseek(fd, 0, SEEK_SET);
+
+    //  Read from file
+    read(fd, buffer, 16);
+
+    //  Write to screen (stdout = fd 1)
+    write(1, "File Content: ", 14);
+    write(1, buffer, 16);
+
+    //  Close file
+    close(fd);
+
+    return 0;
+}
+
+----------------------------------------------------
+1
+#include <stdio.h>
+#include <unistd.h>
+
+int main() {
+    if (fork() == 0) {
+        for(int i=1; i<=100; i++) printf("%d: I am a child process\n", i);
+    } else {
+        for(int i=1; i<=100; i++) printf("%d: I am a parent process\n", i);
+    }
+    return 0;
+}
+
+-------------------------------------------------
+2
+#include <stdio.h>
+#include <unistd.h>
+
+int main() {
+    printf("My PID: %d\n", getpid());
+    printf("My Parent PID: %d\n", getppid());
+    printf("My User ID (UID): %d\n", getuid());
+    return 0;
+}
+------------------------------------------------
+3
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main(int argc, char *argv[]) {
+    int n = argc - 1;
+    int arr[n];
+    for(int i=0; i<n; i++) arr[i] = atoi(argv[i+1]);
+
+    for(int i=0; i<3; i++) {
+        if(fork() == 0) {
+            if(i == 0) { // Child 1: Sum
+                int sum = 0;
+                for(int j=0; j<n; j++) sum += arr[j];
+                printf("Child 1 (Sum): %d\n", sum);
+            } else if(i == 1) { // Child 2: Average
+                float sum = 0;
+                for(int j=0; j<n; j++) sum += arr[j];
+                printf("Child 2 (Avg): %.2f\n", sum/n);
+            } else { // Child 3: Max
+                int max = arr[0];
+                for(int j=1; j<n; j++) if(arr[j] > max) max = arr[j];
+                printf("Child 3 (Max): %d\n", max);
+            }
+            exit(0);
+        }
+    }
+    for(int i=0; i<3; i++) wait(NULL);
+    return 0;
+}
+---------------------------------------------------
+4
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdio.h>
+
+int main() {
+    char buffer[1024];
+    int fd_in = open("input.txt", O_RDONLY);
+    int fd_out = open("output.txt", O_WRONLY | O_CREAT, 0644);
+
+    if (fd_in < 0 || fd_out < 0) { perror("File error"); return 1; }
+
+    int bytes;
+    while ((bytes = read(fd_in, buffer, 1024)) > 0) {
+        write(fd_out, buffer, bytes);
+    }
+
+    close(fd_in); close(fd_out);
+    printf("File copied successfully.\n");
+    return 0;
+}
+-----------------------------------------------------
+5
+#include <stdlib.h>
+#include <stdio.h>
+
+int main() {
+    printf("Executing commands...\n");
+    system("mkdir test_dir");
+    system("cp input.txt test_dir/");
+    system("ls test_dir");
+    system("rmdir test_dir"); // Warning: will fail if not empty
+    printf("All commands done, main program still running.\n");
+    return 0;
+}
+----------------------------------------------------------
+6
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    if (fork() == 0) {
+        printf("Child executing 'ls':\n");
+        execlp("ls", "ls", "-l", NULL);
+    } else {
+        wait(NULL);
+        printf("Parent: Child is done.\n");
+    }
+    return 0;
+}
+----------------------------------------------------------------
+pipes
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+
+int main() {
+    int fd[2]; // fd[0] is for reading, fd[1] is for writing
+    char message[] = "Hello beta, pipe se baat kar raha hoon!";
+    char buffer[100];
+
+    if (pipe(fd) == -1) { perror("Pipe failed"); return 1; }
+
+    if (fork() == 0) { // Child
+        close(fd[1]); // Child write nahi karega, pipe ka write end band
+        read(fd[0], buffer, sizeof(buffer));
+        printf("Child received: %s\n", buffer);
+        close(fd[0]);
+    } else { // Parent
+        close(fd[0]); // Parent read nahi karega, read end band
+        write(fd[1], message, strlen(message) + 1);
+        close(fd[1]);
+    }
+    return 0;
+}
+
+----------------------------------
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+
+int main() {
+    int fd[2]; // fd[0] is for reading, fd[1] is for writing
+    char message[] = "Hello beta, pipe se baat kar raha hoon!";
+    char buffer[100];
+
+    if (pipe(fd) == -1) { perror("Pipe failed"); return 1; }
+
+    if (fork() == 0) { // Child
+        close(fd[1]); // Child write nahi karega, pipe ka write end band
+        read(fd[0], buffer, sizeof(buffer));
+        printf("Child received: %s\n", buffer);
+        close(fd[0]);
+    } else { // Parent
+        close(fd[0]); // Parent read nahi karega, read end band
+        write(fd[1], message, strlen(message) + 1);
+        close(fd[1]);
+    }
+    return 0;
+}
+-------------------------------------------------
+#include <stdio.h>
+#include <sys/shm.h>
+#include <string.h>
+
+int main() {
+    // 1. Create a unique key
+    key_t key = 1234;
+    
+    // 2. Create shared memory segment (Size: 1024 bytes)
+    int shmid = shmget(key, 1024, 0666 | IPC_CREAT);
+    
+    // 3. Attach process to that memory
+    char *str = (char*) shmat(shmid, NULL, 0);
+
+    if (fork() == 0) { // Child writes
+        strcpy(str, "Shared memory ka data!");
+        printf("Child: Data likh diya.\n");
+        shmdt(str); // Detach
+    } else { // Parent reads
+        sleep(2); // Wait for child to write
+        printf("Parent read: %s\n", str);
+        shmdt(str); // Detach
+        shmctl(shmid, IPC_RMID, NULL); // Delete shared memory
+    }
+    return 0;
+}
+------------------------------------------------------------
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+
+int main() {
+    int fd[2]; // fd[0] for read, fd[1] for write
+    char pipe_msg[] = "Salam Child! Pipe se data aya.";
+    char buffer[50];
+
+    if (pipe(fd) == -1) { return 1; } // Pipe create karna
+
+    if (fork() == 0) { // Child Process
+        close(fd[1]);  // Child sirf read karega, write end band
+        read(fd[0], buffer, sizeof(buffer));
+        printf("Child received: %s\n", buffer);
+        close(fd[0]);
+    } else { // Parent Process
+        close(fd[0]);  // Parent sirf write karega, read end band
+        write(fd[1], pipe_msg, strlen(pipe_msg) + 1);
+        close(fd[1]);
+    }
+    return 0;
+}
+---------------------------------------------------------------
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdio.h>
+
+int main() {
+    int fd;
+    char *fifo_path = "my_fifo";
+    char msg[] = "FIFO: Named pipe message!";
+
+    // Writer part (Data bhejna)
+    fd = open(fifo_path, O_WRONLY);
+    write(fd, msg, sizeof(msg));
+    close(fd);
+
+    printf("Data sent through FIFO.\n");
+    return 0;
+}
+----------------------------------------------------------------------------
+#include <stdio.h>
+#include <sys/shm.h>
+#include <string.h>
+#include <unistd.h>
+
+int main() {
+    key_t key = 5678; // Unique key for memory
+    int shmid = shmget(key, 1024, 0666 | IPC_CREAT); // Memory segment banana
+    char *shared_data = (char*) shmat(shmid, NULL, 0); // Memory attach karna
+
+    if (fork() == 0) { // Child
+        strcpy(shared_data, "Shared memory ka tohfa!");
+        shmdt(shared_data); // Detach
+    } else { // Parent
+        sleep(1); // Child ko likhne ka waqt dena
+        printf("Parent read from Shared Memory: %s\n", shared_data);
+        shmdt(shared_data); // Detach
+        shmctl(shmid, IPC_RMID, NULL); // Memory delete karna (Cleaning)
+    }
+    return 0;
+}
+-----------------------------------------------------------------
+lab manual
+
+#include <sys/types.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+#define BUFFER_SIZE 25
+#define READ_END 0
+#define WRITE_END 1
+
+int main(void) {
+    char write_msg[BUFFER_SIZE];
+    char read_msg[BUFFER_SIZE];
+    int fd[2];
+    pid_t pid;
+
+    // User se input lena (In-lab task)
+    printf("Enter message for pipe: ");
+    fgets(write_msg, BUFFER_SIZE, stdin);
+
+    if (pipe(fd) == -1) {
+        fprintf(stderr, "Pipe failed");
+        return 1;
+    }
+
+    pid = fork();
+    if (pid < 0) {
+        fprintf(stderr, "Fork Failed");
+        return 1;
+    }
+
+    if (pid > 0) {  /* Parent process (Producer) */
+        close(fd[READ_END]);
+        write(fd[WRITE_END], write_msg, strlen(write_msg) + 1);
+        close(fd[WRITE_END]);
+    } 
+    else { /* Child process (Consumer) */
+        close(fd[WRITE_END]);
+        read(fd[READ_END], read_msg, BUFFER_SIZE);
+        printf("Read from pipe: %s", read_msg);
+        close(fd[READ_END]);
+    }
+    return 0;
+}
+---------------------------------------------------------------------------
+inlab task
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#define FIFO_FILE "/tmp/myfifo"
+
+int main() {
+    int fd;
+    char buffer[BUFSIZ];
+    ssize_t num_bytes;
+
+    // Open FIFO in Read Only mode
+    fd = open(FIFO_FILE, O_RDONLY);
+    if (fd == -1) {
+        perror("open");
+        exit(EXIT_FAILURE);
+    }
+
+    printf("Consumer: Waiting for messages...\n");
+
+    while ((num_bytes = read(fd, buffer, BUFSIZ)) > 0) {
+        printf("Consumer: Received message: %s", buffer);
+    }
+
+    close(fd);
+    return 0;
+}
+-----------------------------------------------------------------------------
+#include <sys/types.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+#define BUFFER_SIZE 25
+#define READ_END 0
+#define WRITE_END 1
+
+int main(void) {
+    char write_msg[BUFFER_SIZE];
+    char read_msg[BUFFER_SIZE];
+    int fd[2];
+    pid_t pid;
+
+    // User se input lena (In-lab task)
+    printf("Enter message for pipe: ");
+    fgets(write_msg, BUFFER_SIZE, stdin);
+
+    if (pipe(fd) == -1) {
+        fprintf(stderr, "Pipe failed");
+        return 1;
+    }
+
+    pid = fork();
+    if (pid < 0) {
+        fprintf(stderr, "Fork Failed");
+        return 1;
+    }
+
+    if (pid > 0) {  /* Parent process (Producer) */
+        close(fd[READ_END]);
+        write(fd[WRITE_END], write_msg, strlen(write_msg) + 1);
+        close(fd[WRITE_END]);
+    } 
+    else { /* Child process (Consumer) */
+        close(fd[WRITE_END]);
+        read(fd[READ_END], read_msg, BUFFER_SIZE);
+        printf("Read from pipe: %s", read_msg);
+        close(fd[READ_END]);
+    }
+    return 0;
+}
+---------------------------------------------------------------------
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#define FIFO_FILE "/tmp/myfifo"
+
+int main() {
+    int fd;
+    char buffer[BUFSIZ];
+    ssize_t num_bytes;
+
+    // Open FIFO in Read Only mode
+    fd = open(FIFO_FILE, O_RDONLY);
+    if (fd == -1) {
+        perror("open");
+        exit(EXIT_FAILURE);
+    }
+
+    printf("Consumer: Waiting for messages...\n");
+
+    while ((num_bytes = read(fd, buffer, BUFSIZ)) > 0) {
+        printf("Consumer: Received message: %s", buffer);
+    }
+
+    close(fd);
+    return 0;
+}
+------------------------------------------------------------------------
+2. Named Pipes / FIFO (Image 5ff4fc.jpg)
+Iske liye tumhe do alag files banani hongi kyunke ye do alag processes ke darmiyan hota hai.
+
+Producer Code (producer_fifo.c):
+C
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <string.h>
+
+#define FIFO_FILE "/tmp/myfifo"
+
+int main() {
+    int fd;
+    char buffer[BUFSIZ];
+    ssize_t num_bytes;
+
+    mkfifo(FIFO_FILE, 0666); // FIFO file banana
+    fd = open(FIFO_FILE, O_WRONLY); // Sirf likhne ke liye open
+    
+    if (fd == -1) { perror("open"); exit(EXIT_FAILURE); }
+
+    while (1) {
+        printf("Producer: Enter a message (or 'exit' to quit): ");
+        fgets(buffer, BUFSIZ, stdin);
+        num_bytes = write(fd, buffer, strlen(buffer));
+
+        if (strncmp(buffer, "exit", 4) == 0) break;
+    }
+
+    close(fd);
+    unlink(FIFO_FILE); // FIFO ko delete karna
+    return 0;
+}
+------------------------------------------------
+Consumer Code (consumer_fifo.c):
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+#define FIFO_FILE "/tmp/myfifo"
+
+int main() {
+    int fd;
+    char buffer[BUFSIZ];
+    ssize_t num_bytes;
+
+    fd = open(FIFO_FILE, O_RDONLY); // Sirf parhne ke liye open
+    while ((num_bytes = read(fd, buffer, BUFSIZ)) > 0) {
+        printf("Consumer: Received message: %s", buffer);
+    }
+
+    close(fd);
+    return 0;
+}
+-------------------------------------------------------------
+3. POSIX Shared Memory (Images 5ff539.jpg & 5ff578.jpg)
+Ismein data memory mein share hota hai. Isay compile karte waqt -lrt lagana mat bhoolna.
+
+Producer Code (producer_shm.c):
+C
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <fcntl.h>
+#include <sys/shm.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+int main() {
+    const int SIZE = 4096;
+    const char *name = "OS";
+    const char *message_0 = "Hello";
+    const char *message_1 = "World!";
+    int fd;
+    char *ptr;
+
+    fd = shm_open(name, O_CREAT | O_RDWR, 0666);
+    ftruncate(fd, SIZE);
+    ptr = (char *)mmap(0, SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+
+    sprintf(ptr, "%s", message_0);
+    ptr += strlen(message_0);
+    sprintf(ptr, "%s", message_1);
+    ptr += strlen(message_1);
+
+    return 0;
+}
+Consumer Code (consumer_shm.c):
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/shm.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+int main() {
+    const int SIZE = 4096;
+    const char *name = "OS";
+    int fd;
+    char *ptr;
+
+    fd = shm_open(name, O_RDONLY, 0666);
+    ptr = (char *)mmap(0, SIZE, PROT_READ, MAP_SHARED, fd, 0);
+
+    printf("%s\n", (char *)ptr); // Pehla message "Hello" print hoga
+
+    // In-lab Task: Dusra message print karne ke liye:
+    // printf("%s\n", (char *)ptr + 5); 
+
+    shm_unlink(name);
+    return 0;
+}
+-------------------------------------------------------
+
+How to Compile & Run?
+Ordinary Pipe: gcc pipe.c -o pipe -> ./pipe
+
+FIFO: Open 2 terminals.
+
+Term 1: gcc producer_fifo.c -o p -> ./p
+
+Term 2: gcc consumer_fifo.c -o c -> ./c
+
+Shared Memory:
+
+Producer: gcc producer_shm.c -o sp -lrt -> ./sp
+
+Consumer: gcc consumer_shm.c -o sc -lrt -> ./sc
+--------------------------------------------------
+
+Os mid 
+Lab1 manual
+
+rmdir works when the folder is empty
+
+mv do kam krta he ek move krega or dusra name change krega
+Syntax: mv [source] [destination]
+
+rm file ya folder ko delete krta he
+rm lab1.txt
+rm -r foldername
+rm -r Assignments: Agar folder mein files hain, toh rmdir kaam nahi karega. Phir hum rm -r (recursive) use karte hain poore bhare hue folder ko delete karne ke liye. 
+
+ls list
+ls -l long format me show krega each details
+ls -a all things will be displayed hidden files too
+Show files and directory containing numbers: ls *[0-9]*
+
+cp copy krega 
+Syntax: cp [source] [destination]
+Example: cp lab1.txt backup_lab1.txt (Isse lab1.txt ki ek copy ban jayegi backup_lab1.txt ke naam se).
+Folder Copy: Agar poora folder copy karna ho toh -r (recursive) lagana padta hai: cp -r OS_Lab OS_Lab_Backup.
+
+Agar detail mein parhna hai toh: man [command_name]
+Agar short summary dekhni hai toh: [command_name] --help
+
+nano lab1.txt will open the nano editor for the lab1.txt file
+cat  lab1.txt will print the content of the file directly on the terminal
+echo will print simply
+
+Top cpu kitni memory le raha he bataiga
+ps aux btaiga ke konse procees chal rahe he or unki pid kia he
+Kill 1234 will kill the 1234 task or programm
+
+
+df -h kitni space bachi he hard disk me btaiga
+du -h koi file ya folder kitni space le raha he kitne size ka he
+
+
+Show architecture of machine: uname -m ya arch
+Show CPU info: lscpu
+Show version of the kernel: uname -r
+Show system date: date
+Set date and time: sudo date -s "2026-03-30 10:00:00" (sudo lagana parta hai kyunki time change karna admin ka kaam hai)
+Show details of files and directory: ls -l
+Show hidden files: ls -a
+Show files and directory containing numbers: ls *[0-9]*
+Create a directory called 'dir1': mkdir dir1
+Create two directories simultaneously: mkdir dir2 dir3
+Show the path of work directory: pwd
+Delete file called 'file1': rm file1
+Remove a directory called 'dir1' and contents recursively: rm -r dir1
+Delete directory called 'dir1' (khali folder): rmdir dir1
+Modify timestamp of a file or directory: touch filename
+
+
+
+
+File structure jo he wo ek upside down tree ki tarha hota he linux me 
+Kis tarha se check kare 
+df -h disk filesystem btaiga or df -Th
+du -h disk usage btaiga
+
+
+What is inode in linux 
+Inode is the data structure in linux jo ke file ya directory ki meta data ya information store krta he
+
+su -
+cat /proc/cpuinfo
+cat /proc/meminfo
+
+
+
+User management commands 
+1. Khud ko aur Doosron ko Pehchanna (Identification)
+whoami: "Main is waqt terminal par kaun hoon?" sirf current user ka naam batata hai.
+who: System par is waqt total kaun kaun se users login hain, unki list deta hai.
+id [username]: Kisi user ka "ID Card" dikhata hai (uski User ID UID aur Group ID GID).
+cat /etc/passwd: Yeh system ka woh register hai jahan saare users ki list save hoti hai. (Pro tip: Sirf naam dekhne ke liye cut -d: -f1 /etc/passwd use karna).
+2. Naye Users aur Passwords Banana (Creation)
+sudo adduser [name]: Naya user banane ka sabse asaan aur best tareeqa. Yeh khud tumse password, naam, aur baaki details step-by-step poochta hai aur uska /home folder bhi bana deta hai.
+sudo useradd [name]: Yeh bhi naya user banata hai, lekin chup-chaap. Na password poochta hai na automatically folder banata hai (isliye adduser zyada behtar hai).
+sudo passwd [name]: Kisi bhi user ka naya password set karne ya purana change karne ke liye.
+3. Users ko System se Nikalna (Deletion)
+sudo userdel [name]: Sirf account delete karega, lekin user ka personal data (files/folder) /home mein kachre ki tarah chhor dega.
+sudo userdel -r [name]: Best command! Yeh user ko bhi udayega aur uske /home/username wale folder ko bhi jadd se khatam kar dega. System bilkul saaf!
+4. Admin Powers aur Account Badalna (Switching & Sudo)
+sudo: Kisi bhi command se pehle lagane se tumhe "Super Boss" (Root) ki powers mil jati hain (jaise delete karna, naya user banana).
+su - [name]: Ek account se dusre account mein switch karne ke liye (isko chalane ke liye tumhe us user ka password pata hona chahiye).
+sudo su - [name]: Boss trick! Agar tum admin ho, toh bina password pooche kisi bhi user ke account mein ghusne ke liye yeh use karte hain.
+5. Groups (Users ki Teams)
+groups: Dekhne ke liye ke current user kin kin groups ka hissa hai.
+sudo groupadd [name]: Ek naya group (team) banane ke liye.
+sudo groupdel [name]: Kisi group ko hamesha ke liye delete karne ke liye.
+
+
+Permision management commands
+To read file we simply use cat command
+
+r means readable
+w means writable
+x means executable
+- means nothing is granted
+They all are in pair of 3
+There are two methods to modify the file permisions 
+1 alphabtic method
+2 numeric octal method
+
+
+
+
+2 numeric octal method
+
+
+4 read
+2 write
+1 execute
+Ownership management
+
+
+
+
+
+System monitering commands
+Df -h here -h means human readable
+We can also use BK or BG 
+df -h -BK kilo bytes me dikhai ga
+df -h -BG giga bytes me dikhai ga
+Du -h
+du -ah a lagane se ye humey folder ke andar files ka bhi btaiga
+du -ahc yaha c lagane se ye hume count bhi dikhai ga
+
+Free command
+
+
+
+Process state commands
+Ps will show the process
+ps -e or ps -A both will show the all the processes running
+ps -ef to show all the process in the full format
+Or we can also use the ps -ef | more
+If we need more then this in the bsd format (berkely software distribution)
+Then use ps aux
+
+ps -u root will show all the processes for the root user
+ps -G root will show all the processes for the root group
+To see the process tree we use 
+ps -ejH
+We can also search the process by using the grep command
+ps -ef | grep sleep
+Kill command 
+
+To see all the kill signals we use
+kill -l
+
+
+
+Top command
+
+
+
+Process management commands
+
+
+
+
+
+
+
+
+
+Other commands
+More
+Kahan use karte hain? Maan lo ek file mein 1000 lines hain. Agar tum cat file.txt likhoge, toh saari 1000 lines terminal par ek second mein upar se guzar jayengi aur tumhe sirf aakhri ki kuch lines dikhengi. more command us lambi file ko ek waqt mein ek screen (page) par rok deti hai.
+Kaise chalayein: more long_file.txt
+Shortcuts: * Naya page dekhne ke liye: Spacebar dabao.
+Ek ek line neeche jane ke liye: Enter dabao.
+Bahar aane (quit) ke liye: q dabao.
+
+Head
+head (Upar ka Hissa Dekhna)
+Kahan use karte hain? Jab tumhe kisi badi file ka sirf shuruati hissa (Top part) dekhna ho taake pata chale file kis baare mein hai. By default, yeh kisi bhi file ki pehli 10 lines print karta hai.
+Kaise chalayein: head notes.txt
+Pro Trick: Agar tumhe 10 ki jagah sirf pehli 3 lines dekhni hain toh: head -n 3 notes.txt
+
+Tail
+tail (Neeche ka Hissa Dekhna - Super Important!)
+Kahan use karte hain? Yeh head ka ulta hai. Yeh file ki aakhri 10 lines dikhata hai. Yeh IT industry mein sabse zyada Log Files (jinme system ke errors record hote hain) check karne ke liye use hoti hai, kyunki naya error hamesha file ke aakhir mein likha jata hai.
+Kaise chalayein: tail system_logs.txt
+Stat
+stat (File ki Poori Kundli / Statistics)
+Kahan use karte hain? Tumne ls -l parha tha jo file ki details deta hai. Lekin stat uska bhi baap hai. Agar tumhe kisi file ki extreme detail chahiye—jaise file ka exact size bytes mein, kab banayi gayi (Birth), kab aakhri baar kholi gayi (Access), aur kab aakhri baar edit hui (Modify)—toh stat use karte hain.
+Kaise chalayein: stat myfile.txt
+File ki asli type check karna (ke text hai, image hai, ya zip hai).
+
+
+System call
+
+
+Process control:
+			createprocess() =fork()
+			Exitprocess()= exit()
+			Waitforsingleobject()= wait()
+File management:
+			createfile()=open 
+			readfile()=read()
+			writefile()=write()
+			closehandle()=close()
+Information retreivel:
+				getcurrentprocessid()=getpid()
+				settimer()=alarm()
+				sleep()=sleep()
+
+
+
+Librarites
+Stdio.h
+Stdlib.h
+Unistd.h
+sys/types.h
+sys/wait.h
+Errorno.h
+
+
+
+
+
