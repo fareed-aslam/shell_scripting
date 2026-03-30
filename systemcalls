@@ -1,3 +1,188 @@
+Makefile Kaise Banate Hain?
+Makefile ka structure 3 cheezon par chalta hai:
+
+Target: Jo file tum banana chahte ho (e.g., executable).
+
+Dependencies: Wo files jin ki madad se target banega.
+
+Command: Wo command jo target banane ke liye chahiye (is se pehle TAB dena lazmi hai).
+
+Example:
+Farz karo tumhare paas main.c aur functions.c hain. Tum ek Makefile banaoge (naam sirf Makefile hi rakhna):
+
+Makefile
+# Target: Dependencies
+# [TAB] Command
+
+all: main.o functions.o
+	gcc main.o functions.o -o my_app
+
+main.o: main.c
+	gcc -c main.c
+
+functions.o: functions.c
+	gcc -c functions.c
+
+clean:
+	rm -rf *.o my_app
+-----------------------------------------------------
+HEORY CONCEPTS (Quick Summary)
+Manual ke mutabiq, Makefile ke ye symbols yaad rakhna viva ke liye bohat zaroori hain:
+
+$@: Target ka naam (jo file ban rahi hai).
+
+$<: Pehli dependency ka naam.
+
+$^: Saari dependencies ki list.
+
+%.o: %.c: Pattern rule (saari .c files ko .o mein badalne ke liye).
+
+IN-LAB QUESTIONS
+Task 1: Student, Teacher, Course (Object Oriented Makefile)
+Humein separate files (.h aur .cpp) banani hain.
+
+Student.h / Student.cpp
+
+C++
+// Student.h
+#ifndef STUDENT_H
+#define STUDENT_H
+#include <string>
+#include <vector>
+class Course; // Forward declaration
+class Student {
+public:
+    std::string name;
+    std::vector<Course*> enrolledCourses;
+    Student(std::string n) : name(n) {}
+};
+#endif
+Main.cpp (Populating Data)
+
+C++
+#include "Student.h"
+#include "Teacher.h"
+#include "Course.h"
+#include <iostream>
+
+int main() {
+    Student s1("Ali");
+    Teacher t1("Dr. Kamran");
+    Course c1("Operating Systems");
+
+    s1.enrolledCourses.push_back(&c1);
+    t1.teachingCourses.push_back(&c1);
+    
+    std::cout << s1.name << " is enrolled in " << c1.courseName << std::endl;
+    return 0;
+}
+The Makefile (Using Pattern Rules as per Manual):
+
+Makefile
+CC = g++
+CFLAGS = -Wall -std=c++11
+OBJ = main.o Student.o Teacher.o Course.o
+
+all: school_app
+
+school_app: $(OBJ)
+	$(CC) $(CFLAGS) -o $@ $^
+
+%.o: %.cpp
+	$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+	rm -rf *.o school_app
+Task 2: File Content Printer (Command Line)
+C++
+#include <iostream>
+#include <fstream>
+#include <string>
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        std::cerr << "Usage: " << argv[0] << " <filename>" << std::endl;
+        return 1;
+    }
+    std::ifstream file(argv[1]);
+    if (!file) {
+        std::cerr << "Error: File '" << argv[1] << "' not found!" << std::endl;
+        return 1;
+    }
+    std::string line;
+    while (getline(file, line)) std::cout << line << std::endl;
+    return 0;
+}
+POST-LAB QUESTIONS
+Task 1: Sum and Average with Error Checks
+C++
+#include <iostream>
+#include <vector>
+#include <cstdlib> // for atof
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        std::cout << "Error: No integers provided!" << std::endl;
+        return 1;
+    }
+
+    double sum = 0;
+    for (int i = 1; i < argc; i++) {
+        sum += std::atof(argv[i]);
+    }
+
+    std::cout << "Sum: " << sum << std::endl;
+    std::cout << "Average: " << sum / (argc - 1) << std::endl;
+    return 0;
+}
+Task 2 & 3: Missing Element in Series (File Output)
+Is logic mein hum assume kar rahe hain ke series ka difference constant hai (Arithmetic Progression).
+
+C++
+#include <iostream>
+#include <vector>
+#include <fstream>
+#include <algorithm>
+
+int main(int argc, char* argv[]) {
+    std::vector<int> arr;
+    // Task 2: Command line input
+    for (int i = 1; i < argc; i++) arr.push_back(std::stoi(argv[i]));
+    
+    std::sort(arr.begin(), arr.end());
+    
+    int diff = (arr.back() - arr.front()) / arr.size();
+    int missing = -1;
+
+    for (int i = 0; i < arr.size() - 1; i++) {
+        if (arr[i+1] - arr[i] != diff) {
+            missing = arr[i] + diff;
+            break;
+        }
+    }
+
+    std::ofstream outfile("missing.txt");
+    outfile << "Missing element: " << missing;
+    std::cout << "Missing element " << missing << " saved to missing.txt" << std::endl;
+    return 0;
+}
+Linux Kernel Recompilation (Theory Summary for Exam)
+Agar tum se step-by-step pucha jaye:
+
+Dependency: build-essential, libncurses-dev.
+
+Config: /boot/config-$(uname -r) ko copy karo.
+
+Menuconfig: make menuconfig chala kar parameters change karo.
+
+Compilation: make -j$(nproc) (Parallel compile ke liye).
+
+Installation: sudo make modules_install aur sudo make install.
+
+Bootloader: sudo update-grub.
+------------------------------------------------------------------------------
+
+
 TASK 01: Process Creation & Command Execution
 Parent ls chalayega aur Child pwd (absolute path).
 TASK 01: Process Creation & Command Execution
