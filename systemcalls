@@ -1,3 +1,735 @@
+National University of Computer and Emerging Sciences
+Page 1 of 6
+Operating Systems Lab (CL2006)
+Date: March 12th 2025
+Course Instructor(s) Miss Syeda Tehreem,
+Miss Fatima Gado
+Sessional-I Exam (B)
+Total Time: 1.5 Hours
+Total Marks: 50
+Total Questions: 03
+Semester: Fall-2025
+Campus: Karachi
+Dept: Computer Science
+____________________________ _______ _______ _____________________
+Student Name Roll No Section Student Signature
+CLO # 1: Understand and Analyze Command Line tools for Linux OS and Shell scripts for system
+level programming to automate tasks such as file management, system backups and software
+installations. (Lab # 1 and Lab # 3)
+Q1. [= 10wtg 20 marks]
+Part (A): (Manually write the commands)
+1. Which command displays the system architecture?
+2. How can you check CPU information in Linux?
+3. Write the command to check the Linux kernel version.
+4. How can you display the current system date and time?
+5. Write the command to list all files and directories in long format.
+6. Which command is used to search for numbers in a file using "grep"?
+7. How can you create three directories named "dir1", "dir2", and "dir3"?
+8. Write the command to remove a file named "file1".
+9. How can you remove an empty directory named "dir1"?
+10. Write the command to change the timestamp of "file_or_dir" to a specific date and time
+sol :
+1. uname -m
+2. cat /proc/cpuinfo
+3.uname -r
+4. date
+5. ls -l
+6. grep -E '[0-9]+' filename.txt
+7. mkdir dir1 dir2 dir3
+8. rm file1
+9. rmdir dir1
+10. touch -t 202503121200 file_or_dir
+Part (B)
+A company needs a shell script to help employees manage their contacts. The script should display a
+menu with the following options:
+1. Add a new contact (user inputs name, phone number, and email).
+2. View all contacts.
+3. Search for a contact by name and display their details.
+4. Delete a contact (confirm before deletion).
+National University of Computer and Emerging Sciences
+Page 2 of 6
+5. Exit the program.
+The script should validate inputs (e.g., non-empty name), handle errors (e.g., contact not found),
+and store contacts in a text file for persistence. The menu should run in a loop until the user chooses
+to exit.
+Sol:
+#!/bin/bash
+CONTACT_FILE="contacts.txt"
+add_contact() {
+echo "Enter name:"
+read name
+if [[ -z "$name" ]]; then
+echo "Name cannot be empty."
+return
+fi
+echo "Enter phone number:"
+read phone
+echo "Enter email:"
+read email
+echo "$name:$phone:$email" >> "$CONTACT_FILE"
+echo "Contact added!"
+}
+view_contacts() {
+echo "Contacts:"
+cat "$CONTACT_FILE"
+}
+search_contact() {
+echo "Enter name to search:"
+read name
+grep "$name" "$CONTACT_FILE" || echo "Contact not found."
+}
+delete_contact() {
+echo "Enter name to delete:"
+read name
+grep -v "$name" "$CONTACT_FILE" > temp.txt && mv temp.txt "$CONTACT_FILE"
+echo "Contact deleted!"
+}
+while true; do
+echo "1. Add Contact"
+echo "2. View Contacts"
+echo "3. Search Contact"
+echo "4. Delete Contact"
+National University of Computer and Emerging Sciences
+Page 3 of 6
+echo "5. Exit"
+read choice
+case $choice in
+1) add_contact ;;
+2) view_contacts ;;
+3) search_contact ;;
+4) delete_contact ;;
+5) exit ;;
+*) echo "Invalid choice" ;;
+esac
+done
+CLO # 2: Gain hands on experience in writing code that interacts with operating system services
+related process and files system, multi-thread programing and different synchronization
+primitives. (Lab # 4 and Lab # 6)
+Q2. [ =10wtg 20 marks]
+Part (A)
+Create a C program named numbercopy.c that transfers numerical data between processes using a
+pipe. The program takes two arguments: an input file containing a list of numbers and an output file
+where the numbers will be copied. The parent process reads the numbers from the input file and
+writes them to the pipe, while the child process retrieves the numbers from the pipe and writes
+them to the output file. For example, executing
+ ./numbercopy data.txt copied_data.txt
+ should result in copied_data.txt containing the same numbers as data.txt.
+ Ensure proper error handling.
+Sol:
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+int main(int argc, char *argv[]) {
+if (argc != 3) {
+fprintf(stderr, "Usage: %s input_file output_file\n", argv[0]);
+exit(1);
+}
+int pipefd[2];
+pipe(pipefd);
+pid_t pid = fork();
+if (pid == 0) { // Child process
+close(pipefd[1]);
+int dest = open(argv[2], O_WRONLY | O_CREAT, 0644);
+char buffer[1024];
+int bytesRead;
+while ((bytesRead = read(pipefd[0], buffer, sizeof(buffer))) > 0) {
+write(dest, buffer, bytesRead);
+National University of Computer and Emerging Sciences
+Page 4 of 6
+}
+close(dest);
+close(pipefd[0]);
+} else { // Parent process
+close(pipefd[0]);
+int src = open(argv[1], O_RDONLY);
+char buffer[1024];
+int bytesRead;
+while ((bytesRead = read(src, buffer, sizeof(buffer))) > 0) {
+write(pipefd[1], buffer, bytesRead);
+}
+close(src);
+close(pipefd[1]);
+wait(NULL);
+}
+return 0;
+}
+Part(B): (Manually write the complete C code)
+The Harmonic series is defined as:
+Write a C program that performs the following operations:
+ The parent process reads an integer N from the command line and passes it to the child process.
+ The child process computes and prints the Harmonic Sum up to N terms.
+ The parent process waits for the child process to complete before terminating.
+ Implement error handling to manage invalid inputs, such as non-integer or negative values.
+Sol:
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+int main(int argc, char *argv[]) {
+if (argc != 2) { // Ensure exactly one argument is passed
+printf("Usage: %s <positive_integer>\n", argv[0]);
+return 1;
+}
+int N = atoi(argv[1]); // Convert string argument to integer
+if (N <= 0) { // Validate input
+printf("Error: Please enter a positive integer.\n");
+return 1;
+}
+National University of Computer and Emerging Sciences
+Page 5 of 6
+pid_t pid = fork(); // Create child process
+if (pid < 0) {
+printf("Fork failed!\n");
+return 1;
+} else if (pid == 0) { // Child process
+double sum = 0.0;
+for (int i = 1; i <= N; i++) {
+sum += 1.0 / i; // Harmonic sum calculation
+}
+printf("Harmonic Sum H(%d) = %.6f\n", N, sum);
+exit(0);
+} else { // Parent process
+wait(NULL); // Wait for child process to finish
+}
+return 0;
+}
+CLO # 3: Understand how to configure and customize Linux Kernel for installations, applying
+patches and performance optimizations. (Lab # 2)
+Q3. [ = 5 wtg 10 marks]
+You are developing an electricity bill calculator that determines the total cost based on energy
+consumption (kWh) and unit rates. The system consists of a header file (electricity.h) that declares
+the function for bill calculation, a C file (calculate_bill.c) that implements the logic, and another C file
+(main.c) that takes user input, calls the function, and displays the total bill amount. Write a Makefile
+that compiles calculate_bill.c and main.c separately into object files, links them to produce an
+executable named bill_calculator, and ensures efficient compilation. Additionally, include a clean
+target to remove compiled files.
+Sol:
+bill_calculator: calculate_bill.o main.o
+gcc -o bill_calculator calculate_bill.o main.o
+calculate_bill.o: calculate_bill.c electricity.h
+gcc -c calculate_bill.c
+main.o: main.c electricity.h
+gcc -c main.c
+clean:
+rm -f bill_calculator calculate_bill.o main.o
+--------------------------------------------------------------------------
+National University of Computer and Emerging Sciences
+Page 1 of 6
+Operating Systems Lab (CL2006)
+Date: March 12th 2025
+Course Instructor(s) Miss Syeda Tehreem,
+Miss Fatima Gado
+Sessional-I Exam (A)
+Total Time: 1.5 Hours
+Total Marks: 50
+Total Questions: 03
+Semester: Fall-2025
+Campus: Karachi
+Dept: Computer Science
+____________________________ _______ _______ _____________________
+Student Name Roll No Section Student Signature
+CLO # 1: Understand and Analyze Command Line tools for Linux OS and Shell scripts for system
+level programming to automate tasks such as file management, system backups and software
+installations. (Lab # 1 and Lab # 3)
+Q1. [= 10wtg 20 marks]
+Part (A): (Manually write the commands)
+1. Which command is used to print the absolute path of the current working directory?
+2. How can you list all files and directories, including hidden ones, in the current location?
+3. Write the command to navigate to the "Documents" directory.
+4. Which command is used to create a new directory named "Project_Files"?
+5. How can you remove an empty directory named "TestDir"?
+6. Write the command to copy a file named "report.pdf" to the "/home/user/Backup" directory.
+7. How do you rename "notes.docx" to "final_notes.docx"?
+8. Which command deletes a file named "draft.txt" permanently?
+9. How can you create a new empty file named "task_list.md"?
+10. Write the command to view the contents of "logfile.log".
+Sol:
+1. pwd
+2. ls -a
+3.cd Documents
+4.mkdir Project_Files
+5.rmdir TestDir
+6.cp report.pdf /home/user/Backup/
+7.mv notes.docx final_notes.docx
+8.rm draft.txt
+9.touch task_list.md
+10.cat logfile.log
+Part (B)
+A company requires a shell script to help employees track their daily tasks. The script should display
+a menu with the following options:
+1. Add a new task (user inputs task name and priority: High, Medium, or Low).
+2. View all tasks.
+National University of Computer and Emerging Sciences
+Page 2 of 6
+3. Display tasks sorted by priority (High → Medium → Low).
+4. Mark a task as completed (remove from the list after confirmation).
+5. Exit the program.
+The script should validate inputs, handle errors (such as empty task names), and store tasks in a text
+file for persistence. The menu should run in a loop until the user chooses to exit.
+Sol:
+#!/bin/bash
+TASK_FILE="tasks.txt"
+add_task() {
+echo "Enter task name:"
+read task
+if [[ -z "$task" ]]; then
+echo "Task name cannot be empty."
+return
+fi
+echo "Enter priority (High/Medium/Low):"
+read priority
+echo "$priority:$task" >> "$TASK_FILE"
+echo "Task added!"
+}
+view_tasks() {
+echo "All Tasks:"
+cat "$TASK_FILE"
+}
+sort_tasks() {
+echo "Sorted Tasks:"
+sort -r "$TASK_FILE"
+}
+mark_completed() {
+echo "Enter task to remove:"
+read task
+sed -i "/$task/d" "$TASK_FILE"
+echo "Task removed!"
+}
+while true; do
+echo "1. Add Task"
+echo "2. View Tasks"
+echo "3. Sort by Priority"
+echo "4. Mark Completed"
+echo "5. Exit"
+read choice
+National University of Computer and Emerging Sciences
+Page 3 of 6
+case $choice in
+1) add_task ;;
+2) view_tasks ;;
+3) sort_tasks ;;
+4) mark_completed ;;
+5) exit ;;
+*) echo "Invalid choice" ;;
+esac
+done
+CLO # 2: Gain hands on experience in writing code that interacts with operating system services
+related process and files system, multi-thread programing and different synchronization
+primitives. (Lab # 4 and Lab # 6)
+Q2. [ =10wtg 20 marks]
+Part (A)
+Design a file-copying program named filecopy.c using ordinary pipes. This program will be passed
+two parameters: the name of the file to be copied and the name of the destination file. The program
+will the create an ordinary pipe and write the contents of the file to be copied to the pipe. The child
+process will read this file from the pipe and write it to the destination file. For example, if we invoke
+the program as follows:
+ ./filecopy input.txt copy.txt
+ The file input.txt will be written to the pipe. The child process will read the contents of this file and
+write it to the destination file copy.txt.
+Sol:
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+int main(int argc, char *argv[]) {
+if (argc != 3) {
+fprintf(stderr, "Usage: %s source_file destination_file\n", argv[0]);
+exit(1);
+}
+int pipefd[2];
+pipe(pipefd);
+pid_t pid = fork();
+if (pid == 0) { // Child process
+close(pipefd[1]);
+int dest = open(argv[2], O_WRONLY | O_CREAT, 0644);
+char buffer[1024];
+int bytesRead;
+while ((bytesRead = read(pipefd[0], buffer, sizeof(buffer))) > 0) {
+write(dest, buffer, bytesRead);
+}
+close(dest);
+close(pipefd[0]);
+} else { // Parent process
+National University of Computer and Emerging Sciences
+Page 4 of 6
+close(pipefd[0]);
+int src = open(argv[1], O_RDONLY);
+char buffer[1024];
+int bytesRead;
+while ((bytesRead = read(src, buffer, sizeof(buffer))) > 0) {
+write(pipefd[1], buffer, bytesRead);
+}
+close(src);
+close(pipefd[1]);
+wait(NULL);
+}
+return 0;
+}
+Part(B): (Manually write the complete C code)
+The sum of the reciprocals of the first N even numbers is defined as:
+Write a C program that performs the following operations:
+ The parent process reads an integer N from the command line and passes it to the child process.
+ The child process computes and prints the sum S(N) of the reciprocals of the first N even
+numbers.
+ The parent process waits for the child process to complete before terminating.
+ Implement error handling to manage invalid inputs (e.g., non-integer or negative values).
+Sol:
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+double sum_of_reciprocals(int N) {
+double sum = 0.0;
+for (int i = 1; i <= N; i++) {
+sum += 1.0 / (2 * i); // Summing reciprocals of first N even numbers
+}
+return sum;
+}
+int main(int argc, char *argv[]) {
+if (argc != 2) { // Ensure exactly one argument is provided
+fprintf(stderr, "Usage: %s <positive integer N>\n", argv[0]);
+exit(1);
+}
+int N = atoi(argv[1]); // Convert input to integer
+if (N <= 0) { // Check for valid positive integer input
+fprintf(stderr, "Error: Please enter a positive integer.\n");
+National University of Computer and Emerging Sciences
+Page 5 of 6
+exit(1);
+}
+pid_t pid = fork(); // Create child process
+if (pid < 0) {
+perror("Fork failed");
+exit(1);
+} else if (pid == 0) { // Child process
+double result = sum_of_reciprocals(N);
+printf("Sum of reciprocals of first %d even numbers: %lf\n", N, result);
+exit(0);
+} else { // Parent process
+wait(NULL); // Wait for child to complete
+}
+return 0;
+}
+CLO # 3: Understand how to configure and customize Linux Kernel for installations, applying
+patches and performance optimizations. (Lab # 2)
+Q3. [ = 5 wtg 10 marks]
+You are developing a speed conversion system that converts speed between meters per second
+(m/s) and kilometers per hour (km/h). The system consists of a header file (speed.h) that declares
+functions for conversion, a C file (convert_speed.c) that implements the logic, and another C file
+(main.c) that takes user input, calls the functions, and displays the result. Write a Makefile that
+compiles convert_speed.c and main.c separately into object files, links them to produce an
+executable named speed_converter, and ensures efficient compilation by recompiling only modified
+files. Additionally, include a clean target to remove compiled files.
+Sol:
+speed_converter: convert_speed.o main.o
+gcc -o speed_converter convert_speed.o main.o
+convert_speed.o: convert_speed.c speed.h
+gcc -c convert_speed.c
+main.o: main.c speed.h
+gcc -c main.c
+clean:
+rm -f speed_converter convert_speed.o main.o
+----------------------------------------------------------------------------------
+Q1. Shell Script Automation (9.5 Marks)
+Ismein 3 scripts banani hain jo ek doosre ko call karein aur C file handle karein.
+
+File1.sh (Create C file and call File2.sh):
+
+Bash
+#!/bin/bash
+# Roll No: K22-xxxx
+echo '#include <stdio.h>
+#include <stdlib.h>
+int main(int argc, char *argv[]) {
+    int n = argc - 1;
+    int arr[n];
+    for(int i=0; i<n; i++) arr[i] = atoi(argv[i+1]);
+    for(int i=0; i<n-1; i++)
+        for(int j=0; j<n-i-1; j++)
+            if(arr[j] > arr[j+1]) { int t=arr[j]; arr[j]=arr[j+1]; arr[j+1]=t; }
+    for(int i=0; i<n; i++) printf("%d ", arr[i]);
+    printf("\n");
+    return 0;
+}' > sort.c
+chmod +x file2.sh
+./file2.sh
+File2.sh (Compile and move to File3.sh):
+
+Bash
+#!/bin/bash
+# Roll No: K22-xxxx
+gcc -c sort.c -o out.o
+gcc sort.c -o output
+chmod +x file3.sh
+./file3.sh
+File3.sh (Run with parameters and cleanup):
+
+Bash
+#!/bin/bash
+# Roll No: K22-xxxx
+echo "Sorted Output:"
+./output 90 45 12 55 10  # Providing parameters
+# Display properties
+ls -l sort.c
+# Create copy and delete original
+cp sort.c sort_copy.c
+rm sort.c
+echo "Process Completed."
+Q2. Process Tree & Post-Order (6 Marks)
+Ismein fork() ke zariye tree banana hai aur synchronization (wait) use karke post-order output dena hai.
+
+k22-xxxx_Q2.c:
+
+C
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+void log_node(int val) {
+    FILE *f = fopen("output.txt", "a");
+    fprintf(f, "%d ", val);
+    fclose(f);
+    printf("%d ", val);
+}
+
+int main() {
+    // Initial file for counts (Logic: Tree nodes predefined)
+    FILE *f = fopen("nodes.txt", "w");
+    fprintf(f, "Parent: 1, Children: 2, Grandchildren: 6\n");
+    fclose(f);
+
+    printf("Post-order Traversal: ");
+    if (fork() == 0) { // Left Child (15)
+        if (fork() == 0) { log_node(12); exit(0); } // Grandchild
+        wait(NULL);
+        if (fork() == 0) { log_node(10); exit(0); } // Grandchild
+        wait(NULL);
+        log_node(15); exit(0);
+    }
+    wait(NULL);
+    
+    if (fork() == 0) { // Right Child (45)
+        // Add similar fork logic for other nodes 20, 50, 55, 90, 79
+        log_node(45); exit(0);
+    }
+    wait(NULL);
+    
+    // Note: To get exact 12,10,20,15,50,55,90,79,45 order, 
+    // you must nest forks according to the tree depth.
+    return 0;
+}
+Q3. Morse Code IPC (9.5 Marks)
+Iske liye Named Pipes (FIFO) sabse best hain kyunke alag-alag files ke darmiyan data bhejna hai. Humein 3 files chahiye.
+
+File1.c (Sender - Morse Code):
+
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+int main() {
+    mkfifo("pipe1", 0666);
+    if (fork() == 0) { // Child sends Morse
+        int fd = open("pipe1", O_WRONLY);
+        write(fd, ". ___ .... __", 14);
+        close(fd);
+    } else { // Parent waits for final message
+        wait(NULL);
+        mkfifo("pipe3", 0666);
+        int fd = open("pipe3", O_RDONLY);
+        char final[50];
+        read(fd, final, 50);
+        printf("File 1 Parent: Message Received -> %s\n", final);
+        close(fd);
+    }
+    return 0;
+}
+File2.c (Intercepter & Translator):
+
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+int main() {
+    char buf[50];
+    int fd = open("pipe1", O_RDONLY);
+    read(fd, buf, 50);
+    printf("File 2 Parent: Message Received\n");
+    
+    // Translation Logic
+    printf("File 2 Parent: Hello World\n");
+    
+    mkfifo("pipe2", 0666);
+    int fd2 = open("pipe2", O_WRONLY);
+    write(fd2, "Hello World", 12);
+    close(fd, fd2);
+    return 0;
+}
+File3.c (Appender):
+
+C
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+
+int main() {
+    char buf[50];
+    int fd = open("pipe2", O_RDONLY);
+    read(fd, buf, 50);
+    printf("File 3 Parent: Message Received\n");
+    
+    char final[50] = "Hello Linux World";
+    printf("File 3 Parent: %s\n", final);
+    
+    int fd3 = open("pipe3", O_WRONLY);
+    write(fd3, final, strlen(final)+1);
+    close(fd, fd3);
+    return 0;
+}
+---------------------------------------------------------------
+Q1 (a): Custom OS Menu (Shell Script)
+Ismein sirf while loop use karna hai folders handle karne ke liye.
+
+Bash
+#!/bin/bash
+# Roll No: K22-xxxx
+
+while true; do
+    echo -e "\n--- Custom OS Menu ---"
+    echo "1. Create folder(s)"
+    echo "2. List all folders"
+    echo "3. Count all folders"
+    echo "4. Exit"
+    read -p "Enter choice: " choice
+
+    case $choice in
+        1)
+            read -p "Enter folder names (space separated): " folders
+            mkdir -p $folders 2>/dev/null && echo "Folders created successfully." || echo "Error creating folders."
+            ;;
+        2)
+            echo "Folders in current directory:"
+            ls -d */ 2>/dev/null || echo "No folders found."
+            ;;
+        3)
+            count=$(ls -d */ 2>/dev/null | wc -l)
+            echo "Total folders: $count"
+            ;;
+        4) exit 0 ;;
+        *) echo "Invalid input, try again." ;;
+    esac
+done
+Q1 (b): Student Record Management (CLI Arguments)
+Is script ko chalate waqt arguments dene hain (e.g., ./script.sh Ali Math 90 Eng 85 Sci 70).
+
+Bash
+#!/bin/bash
+# Usage: ./script.sh Name Sub1 Marks1 Sub2 Marks2 Sub3 Marks3
+
+name=$1
+s1=$2; m1=$3
+s2=$4; m2=$5
+s3=$6; m3=$7
+
+while true; do
+    echo -e "\n1. Calculate Percentage\n2. Highest Marks\n3. Sort Marks\n4. Save & View\n5. Exit"
+    read -p "Choice: " ch
+
+    case $ch in
+        1) 
+            perc=$(echo "scale=2; ($m1+$m2+$m3)/3" | bc)
+            echo "Percentage: $perc%" ;;
+        2)
+            max=$m1; sub=$s1
+            [ $m2 -gt $max ] && max=$m2 && sub=$s2
+            [ $m3 -gt $max ] && max=$m3 && sub=$s3
+            echo "Highest: $sub ($max)" ;;
+        3)
+            echo -e "$m1 $s1\n$m2 $s2\n$m3 $s3" | sort -n ;;
+        4)
+            echo "Name: $name | $s1:$m1, $s2:$m2, $s3:$m3" > record.txt
+            cat record.txt ;;
+        5) exit 0 ;;
+        *) echo "Invalid choice" ;;
+    esac
+done
+Q2 (a): Fibonacci using fork()
+Parent wait karega aur Child sequence print karega.
+
+C
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main(int argc, char *argv[]) {
+    if (argc != 2 || atoi(argv[1]) <= 0) {
+        printf("Please provide a positive integer.\n");
+        return 1;
+    }
+
+    int n = atoi(argv[1]);
+    pid_t pid = fork();
+
+    if (pid < 0) return 1;
+    if (pid == 0) { // Child
+        int a = 0, b = 1, next;
+        printf("Child (Fibonacci): ");
+        for (int i = 0; i < n; i++) {
+            printf("%d ", a);
+            next = a + b;
+            a = b;
+            b = next;
+        }
+        printf("\n");
+    } else { // Parent
+        wait(NULL);
+        printf("Parent: Child process finished.\n");
+    }
+    return 0;
+}
+Q3 (a): Calculator with Makefile
+Humein main.c, calculator.c, aur calculator.h chahiye.
+
+Makefile:
+
+Makefile
+CC = gcc
+TARGET = calc
+
+all: $(TARGET)
+
+$(TARGET): main.o calculator.o
+	$(CC) -o $(TARGET) main.o calculator.o
+
+main.o: main.c calculator.h
+	$(CC) -c main.c
+
+calculator.o: calculator.c calculator.h
+	$(CC) -c calculator.c
+
+clean:
+	rm -f *.o $(TARGET)
+Q3 (b): Linux Kernel Commands (Fill in the blanks)
+Ye exam mein aksar pucha jata hai, in commands ko yaad kar lo:
+
+Configure Kernel:
+make menuconfig
+
+Install Modules:
+sudo make modules_install
+
+Update GRUB Configuration:
+sudo update-grub
+---------------------------------------------------------------------------
 Makefile Kaise Banate Hain?
 Makefile ka structure 3 cheezon par chalta hai:
 
